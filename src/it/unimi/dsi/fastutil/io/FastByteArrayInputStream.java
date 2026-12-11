@@ -186,37 +186,52 @@ public class FastByteArrayInputStream extends MeasurableInputStream implements R
 
 	@Override
 	public short readShort() {
-		return (short)((read() << 8)|(read() & 0xFF));
+		final int p = offset + position;
+		if (length - position < 2) return (short)((read() << 8)|(read() & 0xFF));
+		position += 2;
+		return ByteArrayViews.getShort(array, p);
 	}
 
 	@Override
 	public int readUnsignedShort() {
-		return ((read() & 0xFF) << 8)|(read() & 0xFF);
+		return readShort() & 0xFFFF;
 	}
 
 	@Override
 	public char readChar() {
-		return (char)(((read() & 0xFF) << 8)|(read() & 0xFF));
+		return (char)readShort();
 	}
 
 	@Override
 	public int readInt() {
-		return read() << 24 | ((read() & 0xFF) << 16) | ((read() & 0xFF) << 8) | (read() & 0xFF);
+		final int p = offset + position;
+		if (length - position < 4) return read() << 24 | ((read() & 0xFF) << 16) | ((read() & 0xFF) << 8) | (read() & 0xFF);
+		position += 4;
+		return ByteArrayViews.getInt(array, p);
 	}
 
 	@Override
 	public long readLong () {
-		return (long) readInt() << 32 | (readInt() & 0xFFFF_FFFFL);
+		final int p = offset + position;
+		if (length - position < 8) return (long) readInt() << 32 | (readInt() & 0xFFFF_FFFFL);
+		position += 8;
+		return ByteArrayViews.getLong(array, p);
 	}
 
 	@Override
 	public float readFloat () {
-		return Float.intBitsToFloat(readInt());
+		final int p = offset + position;
+		if (length - position < 4) return Float.intBitsToFloat(readInt());
+		position += 4;
+		return ByteArrayViews.getFloat(array, p);
 	}
 
 	@Override
 	public double readDouble () {
-		return Double.longBitsToDouble(readLong());
+		final int p = offset + position;
+		if (length - position < 8) return Double.longBitsToDouble(readLong());
+		position += 8;
+		return ByteArrayViews.getDouble(array, p);
 	}
 
 	@Override  @Deprecated

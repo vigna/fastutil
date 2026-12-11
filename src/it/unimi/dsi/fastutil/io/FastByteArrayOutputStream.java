@@ -153,28 +153,34 @@ public class FastByteArrayOutputStream extends MeasurableOutputStream implements
 
 	@Override
 	public void writeShort(final int v) {
-		write(v >> 8);
-		write(v);
+		final int p = position;
+		if (p + 2 > array.length) array = ByteArrays.grow(array, p + 2, length);
+		ByteArrayViews.setShort(array, p, (short)v);
+		position = p + 2;
+		if (length < position) length = position;
 	}
 
 	@Override
 	public void writeChar(final int v) {
-		write(v >> 8);
-		write(v);
+		writeShort(v);
 	}
 
 	@Override
 	public void writeInt(final int v) {
-		write(v >> 24);
-		write(v >> 16);
-		write(v >> 8);
-		write(v);
+		final int p = position;
+		if (p + 4 > array.length) array = ByteArrays.grow(array, p + 4, length);
+		ByteArrayViews.setInt(array, p, v);
+		position = p + 4;
+		if (length < position) length = position;
 	}
 
 	@Override
 	public void writeLong(final long v) {
-		writeInt((int)(v >> 32));
-		writeInt((int) v);
+		final int p = position;
+		if (p + 8 > array.length) array = ByteArrays.grow(array, p + 8, length);
+		ByteArrayViews.setLong(array, p, v);
+		position = p + 8;
+		if (length < position) length = position;
 	}
 
 	@Override
