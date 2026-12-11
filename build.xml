@@ -45,7 +45,7 @@
 		</copy>
 	</target>
 
-	<target name="osgi-core" depends="core">
+	<target name="osgi-core" depends="core,compile9">
 		<taskdef resource="aQute/bnd/ant/taskdef.properties" classpath="bnd/biz.aQute.bnd-5.2.0.jar"/>
 		<bnd
 			classpath="${build}-core"
@@ -54,9 +54,15 @@
 			exceptions="true"
 			output="${maven-core-jar}"
 			files="fastutil-core.bnd"/>
+		<jar jarfile="${maven-core-jar}" update="yes">
+			<zipfileset dir="${build9}" prefix="META-INF/versions/9"/>
+			<manifest>
+				<attribute name="Multi-Release" value="true"/>
+			</manifest>
+		</jar>
 	</target>
 
-	<target name="osgi" depends="compile">
+	<target name="osgi" depends="compile9">
 		<taskdef resource="aQute/bnd/ant/taskdef.properties" classpath="bnd/biz.aQute.bnd-5.2.0.jar"/>
 		<bnd
 			classpath="${build}"
@@ -65,6 +71,12 @@
 			exceptions="true"
 			output="${maven-jar}"
 			files="fastutil.bnd"/>
+		<jar jarfile="${maven-jar}" update="yes">
+			<zipfileset dir="${build9}" prefix="META-INF/versions/9"/>
+			<manifest>
+				<attribute name="Multi-Release" value="true"/>
+			</manifest>
+		</jar>
 	</target>
 	<!-- end OSGi manifest generation -->
 
@@ -197,6 +209,7 @@
 	<target name="init">
 		<delete dir="${dist}"/>
 		<mkdir dir="${build}"/>
+		<mkdir dir="${build9}"/>
 		<mkdir dir="${dist}/lib"/>
 		<mkdir dir="${reports}"/>
 		<symlink link="${dist}/javadoc-core" resource="../${docs}-core" overwrite="true"/>
@@ -217,6 +230,24 @@
 		</javac>
 	</target>
 
+	<!-- Same classes as ${src}, compiled for Java 9+, to be layered under META-INF/versions/9 -->
+	<target name="compile9" depends="compile">
+		<delete dir="${build9}"/>
+		<mkdir dir="${build9}"/>
+		<javac srcdir="${src9}"
+			debug="on"
+			deprecation="on"
+			optimize="on"
+			destdir="${build9}"
+			classpath="${build}"
+			memoryMaximumSize="2G"
+			fork="yes"
+			release="9"
+		>
+			<compilerarg value="-Xlint:all"/>
+		</javac>
+	</target>
+
 	<target name="compile-tests" depends="compile">
 		<javac srcdir="${test}"
 			debug="on"
@@ -230,11 +261,13 @@
 		/>
 	</target>
 
-	<target name="jar" depends="compile">
+	<target name="jar" depends="compile9">
 		<jar jarfile="fastutil-${version}.jar">
 			<fileset dir="${build}"/>
+			<zipfileset dir="${build9}" prefix="META-INF/versions/9"/>
 			<manifest>
 				<attribute name="Automatic-Module-Name" value="it.unimi.dsi.fastutil"/>
+				<attribute name="Multi-Release" value="true"/>
 			</manifest>
 	 </jar>
 	</target>
