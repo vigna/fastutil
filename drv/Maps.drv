@@ -18,6 +18,7 @@
 package PACKAGE;
 
 #if ! KEYS_REFERENCE
+import it.unimi.dsi.fastutil.objects.AbstractObjectSet;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import it.unimi.dsi.fastutil.objects.ObjectIterable;
 import it.unimi.dsi.fastutil.objects.ObjectSpliterator;
@@ -492,6 +493,102 @@ public final class MAPS {
 
 
 
+	static KEY_VALUE_GENERIC MAP.Entry KEY_VALUE_GENERIC unmodifiableEntry(final MAP.Entry KEY_VALUE_GENERIC entry) {
+		if (entry == null) return null;
+		return new MAP.Entry KEY_VALUE_GENERIC() {
+			@Override
+			public KEY_GENERIC_TYPE ENTRY_GET_KEY() { return entry.ENTRY_GET_KEY(); }
+			@Override
+			public VALUE_GENERIC_TYPE ENTRY_GET_VALUE() { return entry.ENTRY_GET_VALUE(); }
+			@Override
+			public VALUE_GENERIC_TYPE setValue(final VALUE_GENERIC_TYPE value) { throw new UnsupportedOperationException(); }
+#if VALUES_PRIMITIVE
+			@Deprecated
+			@Override
+			public VALUE_GENERIC_CLASS setValue(final VALUE_GENERIC_CLASS value) { throw new UnsupportedOperationException(); }
+#endif
+			@Override
+			public boolean equals(final Object o) { return entry.equals(o); }
+			@Override
+			public int hashCode() { return entry.hashCode(); }
+			@Override
+			public String toString() { return entry.toString(); }
+		};
+	}
+
+	private static KEY_VALUE_GENERIC ObjectSpliterator<MAP.Entry KEY_VALUE_GENERIC> unmodifiableEntrySpliterator(final ObjectSpliterator<MAP.Entry KEY_VALUE_GENERIC> s) {
+		if (s == null) return null;
+		return new ObjectSpliterator<MAP.Entry KEY_VALUE_GENERIC>() {
+			@Override
+			public boolean tryAdvance(final Consumer<? super MAP.Entry KEY_VALUE_GENERIC> action) {
+				java.util.Objects.requireNonNull(action);
+				return s.tryAdvance(entry -> action.accept(unmodifiableEntry(entry)));
+			}
+
+			@Override
+			public void forEachRemaining(final Consumer<? super MAP.Entry KEY_VALUE_GENERIC> action) {
+				java.util.Objects.requireNonNull(action);
+				s.forEachRemaining(entry -> action.accept(unmodifiableEntry(entry)));
+			}
+
+			@Override
+			public ObjectSpliterator<MAP.Entry KEY_VALUE_GENERIC> trySplit() { return unmodifiableEntrySpliterator(s.trySplit()); }
+			@Override
+			public long skip(final long n) { return s.skip(n); }
+			@Override
+			public long estimateSize() { return s.estimateSize(); }
+			@Override
+			public int characteristics() { return s.characteristics(); }
+			@Override
+			public java.util.Comparator<? super MAP.Entry KEY_VALUE_GENERIC> getComparator() { return s.getComparator(); }
+		};
+	}
+
+	/** Wrap entries before the unmodifiable set delegates traversal, array conversion or streaming. */
+	static class EntrySetView KEY_VALUE_GENERIC extends AbstractObjectSet<MAP.Entry KEY_VALUE_GENERIC> implements java.io.Serializable {
+		private static final long serialVersionUID = 1L;
+		private final ObjectSet<MAP.Entry KEY_VALUE_GENERIC> entries;
+
+		EntrySetView(final ObjectSet<MAP.Entry KEY_VALUE_GENERIC> entries) {
+			this.entries = entries;
+		}
+
+		@Override
+		public int size() { return entries.size(); }
+
+		@Override
+		SUPPRESS_WARNINGS_KEY_VALUE_UNCHECKED
+		public boolean contains(final Object o) {
+			if (!(o instanceof Map.Entry)) return false;
+			final Map.Entry<?, ?> entry = (Map.Entry<?, ?>)o;
+			final Object key = entry.getKey(), value = entry.getValue();
+#if KEYS_PRIMITIVE
+			if (!(key instanceof KEY_CLASS)) return false;
+#endif
+#if VALUES_PRIMITIVE
+			if (!(value instanceof VALUE_CLASS)) return false;
+#endif
+			// Some entry sets call equals() on the supplied entry with a live entry as its argument.
+			return entries.contains(new ABSTRACT_MAP.BasicEntry KEY_VALUE_GENERIC_DIAMOND((KEY_GENERIC_CLASS)key, (VALUE_GENERIC_CLASS)value));
+		}
+
+		@Override
+		public ObjectIterator<MAP.Entry KEY_VALUE_GENERIC> iterator() {
+			final ObjectIterator<MAP.Entry KEY_VALUE_GENERIC> i = entries.iterator();
+			return new ObjectIterator<MAP.Entry KEY_VALUE_GENERIC>() {
+				@Override
+				public boolean hasNext() { return i.hasNext(); }
+				@Override
+				public MAP.Entry KEY_VALUE_GENERIC next() { return unmodifiableEntry(i.next()); }
+			};
+		}
+
+		@Override
+		public ObjectSpliterator<MAP.Entry KEY_VALUE_GENERIC> spliterator() {
+			return unmodifiableEntrySpliterator(entries.spliterator());
+		}
+	}
+
 	/** An unmodifiable wrapper class for maps. */
 
 	public static class UnmodifiableMap KEY_VALUE_GENERIC extends FUNCTIONS.UnmodifiableFunction KEY_VALUE_GENERIC implements MAP KEY_VALUE_GENERIC, java.io.Serializable {
@@ -524,7 +621,10 @@ public final class MAPS {
 
 		@SuppressWarnings({ "unchecked", "rawtypes" })
 		@Override
-		public ObjectSet<MAP.Entry KEY_VALUE_GENERIC> ENTRYSET() { if (entries == null) entries = ObjectSets.unmodifiable((ObjectSet)map.ENTRYSET()); return entries; }
+		public ObjectSet<MAP.Entry KEY_VALUE_GENERIC> ENTRYSET() {
+			if (entries == null) entries = ObjectSets.unmodifiable(new EntrySetView KEY_VALUE_GENERIC_DIAMOND((ObjectSet)map.ENTRYSET()));
+			return entries;
+		}
 
 #if KEYS_PRIMITIVE || VALUES_PRIMITIVE
 		/** {@inheritDoc}

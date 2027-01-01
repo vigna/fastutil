@@ -436,6 +436,59 @@ public final class SORTED_MAPS {
 
 
 
+	private static class SortedEntrySetView KEY_VALUE_GENERIC extends MAPS.EntrySetView KEY_VALUE_GENERIC implements ObjectSortedSet<MAP.Entry KEY_VALUE_GENERIC> {
+		private static final long serialVersionUID = 1L;
+		private final ObjectSortedSet<MAP.Entry KEY_VALUE_GENERIC> sortedEntries;
+
+		SortedEntrySetView(final ObjectSortedSet<MAP.Entry KEY_VALUE_GENERIC> entries) {
+			super(entries);
+			sortedEntries = entries;
+		}
+
+		@Override
+		public Comparator<? super MAP.Entry KEY_VALUE_GENERIC> comparator() { return sortedEntries.comparator(); }
+
+		@Override
+		public MAP.Entry KEY_VALUE_GENERIC first() { return MAPS.unmodifiableEntry(sortedEntries.first()); }
+
+		@Override
+		public MAP.Entry KEY_VALUE_GENERIC last() { return MAPS.unmodifiableEntry(sortedEntries.last()); }
+
+		@Override
+		public ObjectSortedSet<MAP.Entry KEY_VALUE_GENERIC> subSet(final MAP.Entry KEY_VALUE_GENERIC from, final MAP.Entry KEY_VALUE_GENERIC to) {
+			return new SortedEntrySetView KEY_VALUE_GENERIC_DIAMOND(sortedEntries.subSet(from, to));
+		}
+
+		@Override
+		public ObjectSortedSet<MAP.Entry KEY_VALUE_GENERIC> headSet(final MAP.Entry KEY_VALUE_GENERIC to) {
+			return new SortedEntrySetView KEY_VALUE_GENERIC_DIAMOND(sortedEntries.headSet(to));
+		}
+
+		@Override
+		public ObjectSortedSet<MAP.Entry KEY_VALUE_GENERIC> tailSet(final MAP.Entry KEY_VALUE_GENERIC from) {
+			return new SortedEntrySetView KEY_VALUE_GENERIC_DIAMOND(sortedEntries.tailSet(from));
+		}
+
+		@Override
+		public ObjectBidirectionalIterator<MAP.Entry KEY_VALUE_GENERIC> iterator() { return wrap(sortedEntries.iterator()); }
+
+		@Override
+		public ObjectBidirectionalIterator<MAP.Entry KEY_VALUE_GENERIC> iterator(final MAP.Entry KEY_VALUE_GENERIC from) { return wrap(sortedEntries.iterator(from)); }
+
+		private ObjectBidirectionalIterator<MAP.Entry KEY_VALUE_GENERIC> wrap(final ObjectBidirectionalIterator<MAP.Entry KEY_VALUE_GENERIC> i) {
+			return new ObjectBidirectionalIterator<MAP.Entry KEY_VALUE_GENERIC>() {
+				@Override
+				public boolean hasNext() { return i.hasNext(); }
+				@Override
+				public boolean hasPrevious() { return i.hasPrevious(); }
+				@Override
+				public MAP.Entry KEY_VALUE_GENERIC next() { return MAPS.unmodifiableEntry(i.next()); }
+				@Override
+				public MAP.Entry KEY_VALUE_GENERIC previous() { return MAPS.unmodifiableEntry(i.previous()); }
+			};
+		}
+	}
+
 	/** An unmodifiable wrapper class for sorted maps. */
 
 	public static class UnmodifiableSortedMap KEY_VALUE_GENERIC extends MAPS.UnmodifiableMap KEY_VALUE_GENERIC implements SORTED_MAP KEY_VALUE_GENERIC, java.io.Serializable {
@@ -454,7 +507,10 @@ public final class SORTED_MAPS {
 
 		@SuppressWarnings({ "rawtypes", "unchecked" })
 		@Override
-		public ObjectSortedSet<MAP.Entry KEY_VALUE_GENERIC> ENTRYSET() { if (entries == null) entries = ObjectSortedSets.unmodifiable((ObjectSortedSet)sortedMap.ENTRYSET()); return (ObjectSortedSet<MAP.Entry KEY_VALUE_GENERIC>)entries; }
+		public ObjectSortedSet<MAP.Entry KEY_VALUE_GENERIC> ENTRYSET() {
+			if (entries == null) entries = ObjectSortedSets.unmodifiable(new SortedEntrySetView KEY_VALUE_GENERIC_DIAMOND((ObjectSortedSet)sortedMap.ENTRYSET()));
+			return (ObjectSortedSet<MAP.Entry KEY_VALUE_GENERIC>)entries;
+		}
 
 #if KEYS_PRIMITIVE || VALUES_PRIMITIVE
 		/** {@inheritDoc}
