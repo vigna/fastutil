@@ -22,7 +22,6 @@ import it.unimi.dsi.fastutil.objects.AbstractObjectSet;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import it.unimi.dsi.fastutil.objects.ObjectIterable;
 import it.unimi.dsi.fastutil.objects.ObjectSpliterator;
-import it.unimi.dsi.fastutil.objects.ObjectSpliterators;
 import it.unimi.dsi.fastutil.objects.ObjectSet;
 import it.unimi.dsi.fastutil.objects.ObjectSets;
 #endif
@@ -517,6 +516,34 @@ public final class MAPS {
 		};
 	}
 
+	private static KEY_VALUE_GENERIC ObjectSpliterator<MAP.Entry KEY_VALUE_GENERIC> unmodifiableEntrySpliterator(final ObjectSpliterator<MAP.Entry KEY_VALUE_GENERIC> s) {
+		if (s == null) return null;
+		return new ObjectSpliterator<MAP.Entry KEY_VALUE_GENERIC>() {
+			@Override
+			public boolean tryAdvance(final Consumer<? super MAP.Entry KEY_VALUE_GENERIC> action) {
+				java.util.Objects.requireNonNull(action);
+				return s.tryAdvance(entry -> action.accept(unmodifiableEntry(entry)));
+			}
+
+			@Override
+			public void forEachRemaining(final Consumer<? super MAP.Entry KEY_VALUE_GENERIC> action) {
+				java.util.Objects.requireNonNull(action);
+				s.forEachRemaining(entry -> action.accept(unmodifiableEntry(entry)));
+			}
+
+			@Override
+			public ObjectSpliterator<MAP.Entry KEY_VALUE_GENERIC> trySplit() { return unmodifiableEntrySpliterator(s.trySplit()); }
+			@Override
+			public long skip(final long n) { return s.skip(n); }
+			@Override
+			public long estimateSize() { return s.estimateSize(); }
+			@Override
+			public int characteristics() { return s.characteristics(); }
+			@Override
+			public java.util.Comparator<? super MAP.Entry KEY_VALUE_GENERIC> getComparator() { return s.getComparator(); }
+		};
+	}
+
 	/** Wrap entries before the unmodifiable set delegates traversal, array conversion or streaming. */
 	static class EntrySetView KEY_VALUE_GENERIC extends AbstractObjectSet<MAP.Entry KEY_VALUE_GENERIC> implements java.io.Serializable {
 		private static final long serialVersionUID = 1L;
@@ -558,10 +585,7 @@ public final class MAPS {
 
 		@Override
 		public ObjectSpliterator<MAP.Entry KEY_VALUE_GENERIC> spliterator() {
-			final ObjectSpliterator<MAP.Entry KEY_VALUE_GENERIC> s = entries.spliterator();
-			if (s.hasCharacteristics(java.util.Spliterator.SORTED))
-				return ObjectSpliterators.asSpliteratorFromSorted(iterator(), size(), s.characteristics(), s.getComparator());
-			return ObjectSpliterators.asSpliterator(iterator(), size(), s.characteristics());
+			return unmodifiableEntrySpliterator(entries.spliterator());
 		}
 	}
 

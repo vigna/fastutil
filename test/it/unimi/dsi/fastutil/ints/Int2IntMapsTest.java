@@ -18,9 +18,11 @@ package it.unimi.dsi.fastutil.ints;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import java.util.Collections;
 import java.util.HashSet;
@@ -35,6 +37,7 @@ import it.unimi.dsi.fastutil.objects.ObjectIterable;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import it.unimi.dsi.fastutil.objects.ObjectSet;
 import it.unimi.dsi.fastutil.objects.ObjectSortedSet;
+import it.unimi.dsi.fastutil.objects.ObjectSpliterator;
 
 public class Int2IntMapsTest {
 
@@ -91,12 +94,38 @@ public class Int2IntMapsTest {
 	}
 
 	@Test
+	public void testUnmodifiableEntrySpliteratorSkipAfterSplit() {
+		final Int2IntMap map = new Int2IntArrayMap();
+		for (int key = 0; key < 4; key++) map.put(key, key);
+		final ObjectSet<Entry> entries = Int2IntMaps.unmodifiable(map).int2IntEntrySet();
+		final ObjectSpliterator<Entry> suffix = entries.spliterator();
+		final ObjectSpliterator<Entry> prefix = suffix.trySplit();
+		assertNotNull(prefix);
+		prefix.forEachRemaining(e -> assertThrows(UnsupportedOperationException.class, () -> e.setValue(10)));
+		assertEquals(2L, suffix.estimateSize());
+		assertEquals(1L, suffix.skip(1));
+		assertEquals(1L, suffix.estimateSize());
+		assertTrue(suffix.tryAdvance(e -> {
+			assertEquals(3, e.getIntKey());
+			assertThrows(UnsupportedOperationException.class, () -> e.setValue(10));
+		}));
+
+		map.clear();
+		map.put(1, 1);
+		final ObjectSpliterator<Entry> single = entries.spliterator();
+		assertNull(single.trySplit());
+		assertEquals(1L, single.skip(1));
+		assertEquals(0L, single.estimateSize());
+	}
+
+	@Test
 	public void testUnmodifiableSortedEntries() {
 		final Int2IntSortedMap map = new Int2IntAVLTreeMap();
 		map.put(1, 2);
 		map.put(2, 3);
 		map.put(3, 4);
 		final ObjectSortedSet<Entry> entries = Int2IntSortedMaps.unmodifiable(map).int2IntEntrySet();
+		assertSame(entries.comparator(), entries.spliterator().getComparator());
 		final ObjectBidirectionalIterator<Entry> i = entries.iterator(entries.first());
 		assertThrows(UnsupportedOperationException.class, () -> i.next().setValue(0));
 		assertThrows(UnsupportedOperationException.class, () -> i.previous().setValue(0));
