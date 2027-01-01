@@ -19,6 +19,8 @@ package it.unimi.dsi.fastutil.objects;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import java.io.ByteArrayInputStream;
@@ -32,6 +34,20 @@ import org.junit.Test;
 import it.unimi.dsi.fastutil.io.BinIO;
 
 public class Reference2ReferenceArrayMapTest {
+
+	@Test
+	public void testUnmodifiableEntriesUseIdentity() {
+		final Reference2ReferenceMap<String, String> map = new Reference2ReferenceArrayMap<>();
+		final String key = "key", value = "value";
+		map.put(key, value);
+		final ObjectSet<Reference2ReferenceMap.Entry<String, String>> entries = Reference2ReferenceMaps.unmodifiable(map).reference2ReferenceEntrySet();
+		final Reference2ReferenceMap.Entry<String, String> entry = entries.iterator().next();
+		assertThrows(UnsupportedOperationException.class, () -> entry.setValue(null));
+		assertSame(value, map.get(key));
+		assertTrue(entries.contains(new AbstractReference2ReferenceMap.BasicEntry<>(key, value)));
+		assertFalse(entries.contains(new AbstractReference2ReferenceMap.BasicEntry<>(new String(key), value)));
+		assertFalse(entry.equals(new AbstractReference2ReferenceMap.BasicEntry<>(key, new String(value))));
+	}
 
 	@Test
 	public void testMap() {
